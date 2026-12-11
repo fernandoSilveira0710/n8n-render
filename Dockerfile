@@ -24,6 +24,12 @@ RUN npm install -g n8n@1.123.106
 # Confere que tudo roda antes de subir.
 RUN ffmpeg -version | head -1 && yt-dlp --version && n8n --version
 
+# Clipes de reação da Bip (base 30s + 5 cenas + outro), usados pelo nó de
+# montagem do Short (ffmpeg) em /tmp/esteira/. Vão dentro da imagem porque
+# o Render free não tem disco persistente nem acesso SSH para copiar depois.
+COPY esteira/ /tmp/esteira/
+RUN ls -la /tmp/esteira/
+
 WORKDIR /home/node
 ENV N8N_USER_FOLDER=/home/node/.n8n
 
