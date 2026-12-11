@@ -1,0 +1,41 @@
+# Blueprint do Render — n8n (plano free) para a esteira "Você Sabia em Pixel".
+#
+# Como usar: no painel do Render, New > Blueprint > conecta este repo.
+# O Render cria o web service abaixo. As variáveis marcadas com `sync: false`
+# NÃO vão com valor: elas precisam ser preenchidas no painel do Render
+# (Environment) depois do primeiro deploy — ver o README.md.
+#
+# Região: o Render não tem região no Brasil; Oregon é o padrão e a mais
+# próxima entre as disponíveis, por isso fica explícito aqui.
+
+services:
+  - type: web
+    name: n8n-voce-sabia-em-pixel
+    runtime: docker
+    plan: free
+    region: oregon
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    envVars:
+      # Porta que o Render espera (o Render injeta PORT=10000 por padrão).
+      - key: N8N_PORT
+        value: 10000
+      - key: TZ
+        value: America/Sao_Paulo
+      # Login básico do n8n — PREENCHER NO PAINEL (não há senha padrão).
+      - key: N8N_BASIC_AUTH_ACTIVE
+        value: true
+      - key: N8N_BASIC_AUTH_USER
+        sync: false
+      - key: N8N_BASIC_AUTH_PASSWORD
+        sync: false
+      # URL pública do serviço (ex.: https://n8n-voce-sabia-em-pixel.onrender.com).
+      # PREENCHER NO PAINEL depois do primeiro deploy, para os webhooks
+      # (formulário da esteira) funcionarem com a URL certa.
+      - key: WEBHOOK_URL
+        sync: false
+      # Host e protocolo públicos — PREENCHER NO PAINEL junto com o WEBHOOK_URL.
+      - key: N8N_HOST
+        sync: false
+      - key: N8N_PROTOCOL
+        value: https
