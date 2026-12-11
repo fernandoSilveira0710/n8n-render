@@ -1,43 +1,26 @@
 # n8n para a esteira "Você Sabia em Pixel" — Render (plano free)
 #
-# Por que multi-stage: a imagem oficial n8n:3.5.6 usa base distroless, que
-# NÃO tem gerenciador de pacotes (nem apk, nem apt). Por isso ffmpeg e yt-dlp
-# entram como binários prontos, baixados num estágio separado e copiados:
-# - ffmpeg: build estático (johnvansickle.com), roda em qualquer Linux x86_64.
-# - yt-dlp: binário standalone oficial para Linux (`yt-dlp_linux`, PyInstaller),
-#   não precisa de Python. Atenção: o arquivo `yt-dlp` sem sufixo é um
-#   zipapp Python e NÃO roda na base distroless (não há python3 lá).
+# Versão pinada: n8nio/n8n:1.123.106 (linha 1.x, base Alpine).
+# Por que não a 3.x: a imagem 3.5.6 usa base distroless — sem gerenciador de
+# pacotes e com uma glibc mínima que não roda nem o yt-dlp standalone
+# (falta o símbolo dladdr1, erro visto no deploy). Na 1.x Alpine, ffmpeg e
+# yt-dlp instalam normalmente com apk + pip.
 # A esteira precisa dos dois: yt-dlp baixa o vídeo viral quando vem como link
 # e ffmpeg monta o Short (tela dividida, legenda queimada).
 
-FROM python:3.13-slim-trixie AS downloader
-
-RUN apt-get update \
- && apt-get install -y --no-install-recommends curl xz-utils ca-certificates \
- && rm -rf /var/lib/apt/lists/*
-
-# ffmpeg estático (o tarball traz ffmpeg e ffprobe no mesmo diretório).
-RUN curl -fsSL -o /tmp/ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-release-amd64-static.tar.xz \
- && mkdir -p /tmp/ffmpeg-static \
- && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ffmpeg-static --strip-components=1 \
- && ls /tmp/ffmpeg-static
-
-# yt-dlp standalone para Linux (o arquivo `yt-dlp_linux`, não o `yt-dlp`).
-RUN curl -fsSL -o /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux \
- && chmod +x /usr/local/bin/yt-dlp
-
-FROM n8nio/n8n:3.5.6
+FROM n8nio/n8n:1.123.106
 
 USER root
 
-COPY --from=downloader /tmp/ffmpeg-static/ffmpeg /usr/local/bin/ffmpeg
-COPY --from=downloader /tmp/ffmpeg-static/ffprobe /usr/local/bin/ffprobe
-COPY --from=downloader /usr/local/bin/yt-dlp /usr/local/bin/yt-dlp
+# ffmpeg + python3/pip (o yt-dlp roda em Python).
+RUN apk add --no-cache ffmpeg python3 py3-pip
 
-# Confere que os binários rodam na base distroless antes de subir.
-RUN chmod +x /usr/local/bin/ffmpeg /usr/local/bin/ffprobe /usr/local/bin/yt-dlp \
- && /usr/local/bin/ffmpeg -version | head -1 \
- && /usr/local/bin/yt-dlp --version
+# yt-dlp via pip. O --break-system-packages é necessário porque o pip do
+# Alpine marca o ambiente como gerenciado externamente (PEP 668).
+RUN python3 -m pip install --break-system-packages --no-cache-dir yt-dlp
+
+# Confere que os dois rodam antes de subir.
+RUN ffmpeg -version | head -1 && yt-dlp --version
 
 # Volta para o usuário padrão da imagem oficial do n8n.
 USER node

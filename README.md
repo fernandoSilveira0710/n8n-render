@@ -4,17 +4,17 @@ Este repo sobe o **n8n** no plano gratuito do Render para rodar a esteira do
 canal **Você Sabia em Pixel**: o vídeo viral entra no formulário e a esteira
 devolve 3 Shorts prontos — BR, EN e ES — com o Nando apontando embaixo.
 
-O `Dockerfile` parte da imagem oficial `n8nio/n8n:3.5.6` e soma `ffmpeg`
-(montagem dos Shorts) e `yt-dlp` (download do vídeo viral quando ele vem
-como link) como binários prontos — nenhum dos dois vem na imagem oficial,
-e a base dela é distroless (sem gerenciador de pacotes), por isso eles são
-baixados num estágio separado e copiados.
+O `Dockerfile` parte da imagem oficial `n8nio/n8n:1.123.106` (linha 1.x,
+base Alpine) e instala `ffmpeg` (montagem dos Shorts) e `yt-dlp` (download
+do vídeo viral quando ele vem como link) com `apk` + `pip`. A versão 3.x
+não serve aqui: a base dela é distroless, sem gerenciador de pacotes e com
+uma glibc mínima que não roda o yt-dlp — testado, falhou 3 vezes.
 
 ## Arquivos
 
 | Arquivo | O quê |
 |---|---|
-| `Dockerfile` | Imagem oficial `n8nio/n8n:3.5.6` + ffmpeg + yt-dlp |
+| `Dockerfile` | Imagem oficial `n8nio/n8n:1.123.106` + ffmpeg + yt-dlp |
 | `render.yaml` | Blueprint do Render: web service grátis, runtime Docker |
 | `README.md` | Este arquivo |
 
