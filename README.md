@@ -4,9 +4,11 @@ Este repo sobe o **n8n** no plano gratuito do Render para rodar a esteira do
 canal **Você Sabia em Pixel**: o vídeo viral entra no formulário e a esteira
 devolve 3 Shorts prontos — BR, EN e ES — com o Nando apontando embaixo.
 
-A imagem do n8n já vem com `ffmpeg` (montagem dos Shorts) e `yt-dlp`
-(download do vídeo viral quando ele vem como link) instalados — nenhum dos
-dois vem na imagem oficial do n8n.
+O `Dockerfile` parte da imagem oficial `n8nio/n8n:3.5.6` e soma `ffmpeg`
+(montagem dos Shorts) e `yt-dlp` (download do vídeo viral quando ele vem
+como link) como binários prontos — nenhum dos dois vem na imagem oficial,
+e a base dela é distroless (sem gerenciador de pacotes), por isso eles são
+baixados num estágio separado e copiados.
 
 ## Arquivos
 
