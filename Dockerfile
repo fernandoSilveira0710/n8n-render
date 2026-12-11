@@ -1,29 +1,34 @@
 # n8n para a esteira "Você Sabia em Pixel" — Render (plano free)
 #
-# Versão pinada: n8nio/n8n:1.123.106 (linha 1.x, base Alpine).
-# Por que não a 3.x: a imagem 3.5.6 usa base distroless — sem gerenciador de
-# pacotes e com uma glibc mínima que não roda nem o yt-dlp standalone
-# (falta o símbolo dladdr1, erro visto no deploy). Na 1.x Alpine, ffmpeg e
-# yt-dlp instalam normalmente com apk + pip.
-# A esteira precisa dos dois: yt-dlp baixa o vídeo viral quando vem como link
-# e ffmpeg monta o Short (tela dividida, legenda queimada).
+# Estratégia: base node:22-alpine (com apk) + n8n instalado via npm.
+# Por que: as imagens oficiais n8nio/n8n (3.5.6 e 1.123.106) usam base
+# mínima endurecida, sem gerenciador de pacotes — ffmpeg e yt-dlp não
+# instalam nem rodam nelas (testado: 4 deploys falharam, apk inexistente
+# na 1.123.106 e glibc mínima sem dladdr1 na 3.5.6).
+# Aqui a base é nossa: apk existe, python3 existe, tudo instala normal.
+# A esteira precisa de ffmpeg e yt-dlp: yt-dlp baixa o vídeo viral quando
+# ele vem como link e ffmpeg monta o Short (tela dividida, legenda queimada).
 
-FROM n8nio/n8n:1.123.106
+FROM node:22-alpine
 
-USER root
-
-# ffmpeg + python3/pip (o yt-dlp roda em Python).
-RUN apk add --no-cache ffmpeg python3 py3-pip
+# ffmpeg + python3/pip + tini (para o n8n desligar direito).
+RUN apk add --no-cache ffmpeg python3 py3-pip tini
 
 # yt-dlp via pip. O --break-system-packages é necessário porque o pip do
 # Alpine marca o ambiente como gerenciado externamente (PEP 668).
 RUN python3 -m pip install --break-system-packages --no-cache-dir yt-dlp
 
-# Confere que os dois rodam antes de subir.
-RUN ffmpeg -version | head -1 && yt-dlp --version
+# n8n via npm, pinado na 1.123.106.
+RUN npm install -g n8n@1.123.106
 
-# Volta para o usuário padrão da imagem oficial do n8n.
-USER node
+# Confere que tudo roda antes de subir.
+RUN ffmpeg -version | head -1 && yt-dlp --version && n8n --version
+
+WORKDIR /home/node
+ENV N8N_USER_FOLDER=/home/node/.n8n
 
 # Porta padrão do n8n; no Render ela é sobrescrita por N8N_PORT (ver render.yaml).
 EXPOSE 5678
+
+ENTRYPOINT ["tini", "--"]
+CMD ["n8n", "start"]
