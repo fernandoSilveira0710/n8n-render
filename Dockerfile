@@ -4,7 +4,9 @@
 # NÃO tem gerenciador de pacotes (nem apk, nem apt). Por isso ffmpeg e yt-dlp
 # entram como binários prontos, baixados num estágio separado e copiados:
 # - ffmpeg: build estático (johnvansickle.com), roda em qualquer Linux x86_64.
-# - yt-dlp: binário standalone oficial (PyInstaller), não precisa de Python.
+# - yt-dlp: binário standalone oficial para Linux (`yt-dlp_linux`, PyInstaller),
+#   não precisa de Python. Atenção: o arquivo `yt-dlp` sem sufixo é um
+#   zipapp Python e NÃO roda na base distroless (não há python3 lá).
 # A esteira precisa dos dois: yt-dlp baixa o vídeo viral quando vem como link
 # e ffmpeg monta o Short (tela dividida, legenda queimada).
 
@@ -20,8 +22,8 @@ RUN curl -fsSL -o /tmp/ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/f
  && tar -xJf /tmp/ffmpeg.tar.xz -C /tmp/ffmpeg-static --strip-components=1 \
  && ls /tmp/ffmpeg-static
 
-# yt-dlp standalone.
-RUN curl -fsSL -o /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp \
+# yt-dlp standalone para Linux (o arquivo `yt-dlp_linux`, não o `yt-dlp`).
+RUN curl -fsSL -o /usr/local/bin/yt-dlp https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp_linux \
  && chmod +x /usr/local/bin/yt-dlp
 
 FROM n8nio/n8n:3.5.6
